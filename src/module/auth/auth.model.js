@@ -1,64 +1,50 @@
-import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
 
 const userSchema = new mongoose.Schema(
   {
-    username: {
+    name: {
       type: String,
-      required: [true, "Username is required"],
+      required: [true, 'Name is required'],
       trim: true,
-      minlength: [2, "Username must be at least 2 characters"],
-      maxlength: [50, "Username cannot exceed 50 characters"],
+      minlength: 2,
+      maxlength: 50,
     },
-
     email: {
       type: String,
-      required: [true, "Email is required"],
+      required: [true, 'Email is required'],
       unique: true,
-      lowercase: true, // always store emails in lowercase
+      lowercase: true,
       trim: true,
     },
-
     password: {
       type: String,
-      required: [true, "Password is required"],
-      minlength: [8, "Password must be at least 8 characters"],
+      required: [true, 'Password is required'],
+      minlength: 8,
       select: false, 
     },
-
     isVerified: {
       type: Boolean,
       default: false,
     },
-
-    // We store the HASH of the refresh token, not the raw token
-    // Why? If DB is breached, attacker can't use a hash to authenticate
-    refreshTokenHash: {
-      type: String,
-      default: null,
-      select: false, // also hide this from default queries
-    },
+   
+    verificationToken:    { type: String, select: false },
+    refreshToken:         { type: String, select: false },
+    resetPasswordToken:   { type: String, select: false },
+    resetPasswordExpires: { type: Date,   select: false },
   },
-  {
-    timestamps: true, 
-  }
+  { timestamps: true }
 );
 
 
-userSchema.pre("save", async function (next) {
-  if (!this.isModified("password")) return;
-
-  
+userSchema.pre('save', async function () {
+  if (!this.isModified('password')) return;
   this.password = await bcrypt.hash(this.password, 12);
-  
 });
 
 
-userSchema.methods.comparePassword = async function (candidatePassword) {
- 
-  return bcrypt.compare(candidatePassword, this.password);
+userSchema.methods.comparePassword = async function (candidate) {
+  return bcrypt.compare(candidate, this.password);
 };
 
-const User = mongoose.model("User", userSchema);
-
-export default User;
+export default mongoose.model('User', userSchema);

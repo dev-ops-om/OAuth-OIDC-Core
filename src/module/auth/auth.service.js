@@ -1,120 +1,155 @@
-import crypto from "node:crypto";
-import User from "./auth.model.js";
-import ApiError from "../../common/utils/ApiError.js";
-import jwt from "jsonwebtoken";
+import User from './auth.model.js';
+import ApiError from '../../common/utils/api-error.js';
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  hashToken,
+  generateResetToken,
+} from '../../common/utils/jwt.utils.js';
 
 
-const hashToken = (token) =>
-  crypto.createHash("sha256").update(token).digest("hex");
+export const register = async ({ name, email, password }) => {
 
-const generateTokens = (userId) => {
-  const accessToken = jwt.sign(
-    { id: userId },
-    process.env.JWT_ACCESS_SECRET,
-    { expiresIn: process.env.JWT_ACCESS_EXPIRES_IN } // "15m"
-  );
+  const existing = await User.findOne({ email });
+  if (existing) throw ApiError.conflict('Email already registered');
 
-  const refreshToken = jwt.sign(
-    { id: userId },
-    process.env.JWT_REFRESH_SECRET,
-    { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN } // "30d"
-  );
+  
+  const { rawToken, hashedToken } = generateResetToken();
 
-  return { accessToken, refreshToken };
+  const user = await User.create({
+    name,
+    email,
+    password,
+    verificationToken: hashedToken,
+  });
+
+ 
+  console.log(`\n[Verify Email] Token for ${email}: ${rawToken}\n`);
+
+  
+  const userObj = user.toObject();
+  delete userObj.password;
+  delete userObj.verificationToken;
+  return userObj;
 };
 
 
-export const signup = async ({ username, email, password }) => {
-
-  const existing = await User.findOne({ email });
-  if (existing) throw ApiError.conflict("Email is already registered");
+export const verifyEmail = async (rawToken) => {
+  if (!rawToken) throw ApiError.badRequest('Verification token required');
 
   
-  const user = await User.create({ username, email, password });
+  const hashedToken = hashToken(rawToken.trim());
 
- 
-  return {
-    id: user._id,
-    username: user.username,
-    email: user.email,
-  };
+  const user = await User.findOne({ verificationToken: hashedToken })
+    .select('+verificationToken');
+
+  if (!user) throw ApiError.badRequest('Invalid or expired verification token');
+
+  
+  await User.findByIdAndUpdate(user._id, {
+    $set:   { isVerified: true },
+    $unset: { verificationToken: 1 },
+  });
+
+  return true;
 };
 
 
 export const login = async ({ email, password }) => {
   
-  const user = await User.findOne({ email }).select("+password +refreshTokenHash");
-  
-  
-  if (!user) throw ApiError.unauthorized("Invalid email or password");
+  const user = await User.findOne({ email }).select('+password');
+  if (!user) throw ApiError.unauthorized('Invalid email or password');
 
- 
   const isMatch = await user.comparePassword(password);
-  if (!isMatch) throw ApiError.unauthorized("Invalid email or password");
+  if (!isMatch) throw ApiError.unauthorized('Invalid email or password');
 
   
-  const { accessToken, refreshToken } = generateTokens(user._id);
+
+  if (!user.isVerified) {
+    throw ApiError.forbidden('Please verify your email before logging in');
+  }
+
+
+  const accessToken  = generateAccessToken({ id: user._id });
+  const refreshToken = generateRefreshToken({ id: user._id });
 
   
-  user.refreshTokenHash = hashToken(refreshToken);
-  await user.save();
+  user.refreshToken = hashToken(refreshToken);
+  await user.save({ validateBeforeSave: false });
 
-  return {
-    accessToken,
-    refreshToken,
-    user: {
-      id: user._id,
-      username: user.username,
-      email: user.email,
-    },
-  };
+  const userObj = user.toObject();
+  delete userObj.password;
+  delete userObj.refreshToken;
+
+  return { user: userObj, accessToken, refreshToken };
 };
 
 
-export const refresh = async (incomingRefreshToken) => {
-  if (!incomingRefreshToken) throw ApiError.unauthorized("No refresh token");
-
+export const refresh = async (token) => {
+  if (!token) throw ApiError.unauthorized('Refresh token required');
 
   let decoded;
   try {
-    decoded = jwt.verify(incomingRefreshToken, process.env.JWT_REFRESH_SECRET);
+    decoded = verifyRefreshToken(token);
   } catch {
-    throw ApiError.unauthorized("Invalid or expired refresh token");
+    throw ApiError.unauthorized('Invalid or expired refresh token. Please log in again.');
   }
 
   
-  const user = await User.findById(decoded.id).select("+refreshTokenHash");
-  if (!user) throw ApiError.unauthorized("User not found");
+  const user = await User.findById(decoded.id).select('+refreshToken');
+  if (!user) throw ApiError.unauthorized('User no longer exists');
 
-  
-  const incomingHash = hashToken(incomingRefreshToken);
-  if (incomingHash !== user.refreshTokenHash) {
-   
-    user.refreshTokenHash = null;
-    await user.save();
-    throw ApiError.unauthorized("Refresh token reuse detected. Please login again.");
+  if (user.refreshToken !== hashToken(token)) {
+    throw ApiError.unauthorized('Invalid refresh token. Please log in again.');
   }
 
- 
-  const { accessToken, refreshToken: newRefreshToken } = generateTokens(user._id);
-
-  
-  user.refreshTokenHash = hashToken(newRefreshToken);
-  await user.save();
-
-  return { accessToken, refreshToken: newRefreshToken };
+  const accessToken = generateAccessToken({ id: user._id });
+  return { accessToken };
 };
 
 
 export const getMe = async (userId) => {
   const user = await User.findById(userId);
-  if (!user) throw ApiError.notFound("User not found");
+  if (!user) throw ApiError.notFound('User not found');
+  return user;
+};
 
-  return {
-    id: user._id,
-    username: user.username,
-    email: user.email,
-    isVerified: user.isVerified,
-    createdAt: user.createdAt,
-  };
+
+export const logout = async (userId) => {
+  
+  await User.findByIdAndUpdate(userId, { $unset: { refreshToken: 1 } });
+};
+
+
+export const forgotPassword = async (email) => {
+  const user = await User.findOne({ email });
+  if (!user) throw ApiError.notFound('No account with that email');
+
+  const { rawToken, hashedToken } = generateResetToken();
+
+  user.resetPasswordToken   = hashedToken;
+  user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
+  await user.save({ validateBeforeSave: false });
+
+  
+  console.log(`\n[Reset Password] Token for ${email}: ${rawToken}\n`);
+};
+
+
+export const resetPassword = async (rawToken, newPassword) => {
+  const hashedToken = hashToken(rawToken);
+
+  const user = await User.findOne({
+    resetPasswordToken:   hashedToken,
+    resetPasswordExpires: { $gt: Date.now() }, // token not expired
+  }).select('+resetPasswordToken +resetPasswordExpires');
+
+  if (!user) throw ApiError.badRequest('Invalid or expired reset token');
+
+  
+  user.password             = newPassword;
+  user.resetPasswordToken   = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
 };

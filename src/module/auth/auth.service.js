@@ -1,5 +1,5 @@
 import User from './auth.model.js';
-import ApiError from '../../common/utils/api-error.js';
+import ApiError from '../../common/utils/ApiError.js';
 import {
   generateAccessToken,
   generateRefreshToken,

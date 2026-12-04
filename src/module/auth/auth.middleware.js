@@ -1,4 +1,4 @@
-import ApiError from '../../common/utils/api-error.js';
+import ApiError from '../../common/utils/ApiError.js';
 import { verifyAccessToken } from '../../common/utils/jwt.utils.js';
 import User from './auth.model.js';
 

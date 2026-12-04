@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import Client from './client.model.js';
-import ApiError from '../../common/utils/api-error.js';
+import ApiError from '../../common/utils/ApiError.js';
 
 
 export const registerClient = async ({ app_name, redirect_uris }) => {

@@ -1,6 +1,6 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import ApiError from './common/utils/api-error.js';
+import ApiError from './common/utils/ApiError.js';
 import authRoutes from './module/auth/auth.routes.js';
 import clientRoutes from './module/client/client.routes.js';
 import oidcRoutes from './module/oidc/oidc.routes.js';

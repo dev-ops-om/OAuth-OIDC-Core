@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import ApiError from '../../common/utils/api-error.js';
+import ApiError from '../../common/utils/ApiError.js';
 import { generateIdToken, hashToken } from '../../common/utils/jwt.utils.js';
 import User from '../auth/auth.model.js';
 import { getClient, getClientWithSecret } from '../client/client.service.js';

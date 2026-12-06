@@ -1,4 +1,4 @@
-import ApiError from '../../common/utils/api-error.js';
+import ApiError from '../../common/utils/ApiError.js';
 import AuthorizeDto from './dto/authorize.dto.js';
 import * as oidcService from './oidc.service.js';
 

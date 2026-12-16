@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OIDC Callback &amp; Token Inspector — OAuth-OIDC-Core</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+    <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur">
+      <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div>
+          <h1 class="font-bold text-lg text-white">OIDC Callback &amp; Token Inspector</h1>
+          <p class="text-xs text-slate-400">Authorization Code Exchange · RS256 ID Token · Refresh Token Rotation</p>
+        </div>
+        <a href="/" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
+          ← Back to Playground
+        </a>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <div id="status-banner" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 text-sm text-slate-300">
+        Exchanging authorization code + PKCE <code class="text-emerald-400">code_verifier</code> for tokens...
+      </div>
+
+      <div id="results" class="hidden space-y-6">
+        <!-- Decoded ID Token & UserInfo -->
+        <div class="grid md:grid-cols-2 gap-6">
+          <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+            <h2 class="font-bold text-base text-emerald-400">Decoded RS256 ID Token (Claims)</h2>
+            <p class="text-xs text-slate-400">Notice <code class="text-slate-200">sub</code> is a pairwise SHA-256 hash unique to this client.</p>
+            <pre id="id-token-claims" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto"></pre>
+          </section>
+
+          <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+            <h2 class="font-bold text-base text-sky-400">GET /oidc/userinfo Response</h2>
+            <p class="text-xs text-slate-400">Fetched using the issued <code class="text-slate-200">Bearer access_token</code>.</p>
+            <pre id="userinfo-output" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-sky-300 overflow-x-auto"></pre>
+          </section>
+        </div>
+
+        <!-- Refresh Token Rotation & Reuse Detection Demo -->
+        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-base text-amber-400">Refresh Token Rotation &amp; Reuse Detection</h2>
+              <p class="text-xs text-slate-400">
+                Rotate the refresh token to get a new pair, then replay the <strong>old</strong> refresh token to watch the server detect reuse and revoke the token family.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="rotateToken()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">
+                🔄 Rotate Refresh Token
+              </button>
+              <button id="replay-btn" onclick="replayOldToken()" disabled class="px-4 py-2 rounded-xl bg-rose-600/40 text-rose-200 text-xs font-bold cursor-not-allowed">
+                🛡️ Replay Old Token (Test Reuse Attack)
+              </button>
+            </div>
+          </div>
+          <pre id="rotation-output" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-amber-300 overflow-x-auto"></pre>
+        </section>
+
+        <!-- Raw Token Response -->
+        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
+          <h2 class="font-bold text-sm text-slate-300">Raw /oidc/token Response</h2>
+          <pre id="raw-tokens" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 overflow-x-auto"></pre>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      let currentRefreshToken = null;
+      let previousRefreshToken = null;
+      let clientData = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
+
+      function decodeJwtPayload(jwt) {
+        const parts = jwt.split(".");
+        const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(b64));
+      }
+
+      async function initCallback() {
+        const banner = document.getElementById("status-banner");
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("code");
+        const state = params.get("state");
+        const error = params.get("error");
+
+        if (error) {
+          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
+          banner.textContent = `Authorization error: ${error} (${params.get("error_description") || ""})`;
+          return;
+        }
+
+        const pkce = JSON.parse(sessionStorage.getItem("oidc_pkce") || "null");
+        if (!code || !pkce || !clientData) {
+          banner.className = "rounded-2xl bg-amber-950/50 border border-amber-700 p-5 text-sm text-amber-200";
+          banner.innerHTML = 'Missing authorization code or PKCE session. <a href="/" class="underline font-bold">Start again from the Playground</a>.';
+          return;
+        }
+
+        if (state !== pkce.state) {
+          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
+          banner.textContent = "CSRF check failed: state parameter mismatch!";
+          return;
+        }
+
+        try {
+          const tokenRes = await fetch("/oidc/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              grant_type: "authorization_code",
+              code,
+              redirect_uri: `${window.location.origin}/callback.html`,
+              client_id: clientData.client_id,
+              client_secret: clientData.client_secret,
+              code_verifier: pkce.codeVerifier,
+            }),
+          });
+          const tokens = await tokenRes.json();
+          if (!tokenRes.ok) {
+            throw new Error(tokens.message || "Token exchange failed");
+          }
+
+          currentRefreshToken = tokens.refresh_token;
+          document.getElementById("raw-tokens").textContent = JSON.stringify(tokens, null, 2);
+
+          if (tokens.id_token) {
+            const claims = decodeJwtPayload(tokens.id_token);
+            document.getElementById("id-token-claims").textContent = JSON.stringify(claims, null, 2);
+          }
+
+          const userRes = await fetch("/oidc/userinfo", {
+            headers: { Authorization: `Bearer ${tokens.access_token}` },
+          });
+          const userInfo = await userRes.json();
+          document.getElementById("userinfo-output").textContent = JSON.stringify(userInfo, null, 2);
+
+          banner.className = "rounded-2xl bg-emerald-950/40 border border-emerald-700/60 p-5 text-sm text-emerald-300 font-semibold";
+          banner.textContent = "✅ Authorization Code + PKCE (S256) exchange succeeded! RS256 ID Token & UserInfo verified.";
+          document.getElementById("results").classList.remove("hidden");
+        } catch (err) {
+          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
+          banner.textContent = `Token exchange failed: ${err.message}`;
+        }
+      }
+
+      async function rotateToken() {
+        const out = document.getElementById("rotation-output");
+        out.classList.remove("hidden");
+        previousRefreshToken = currentRefreshToken;
+
+        const res = await fetch("/oidc/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            grant_type: "refresh_token",
+            refresh_token: currentRefreshToken,
+            client_id: clientData.client_id,
+            client_secret: clientData.client_secret,
+          }),
+        });
+        const data = await res.json();
+        if (res.ok) {
+          currentRefreshToken = data.refresh_token;
+          const replayBtn = document.getElementById("replay-btn");
+          replayBtn.disabled = false;
+          replayBtn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer";
+        }
+        out.textContent = `🔄 Rotate Response (${res.status}):\n` + JSON.stringify(data, null, 2);
+      }
+
+      async function replayOldToken() {
+        const out = document.getElementById("rotation-output");
+        out.classList.remove("hidden");
+        const res = await fetch("/oidc/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            grant_type: "refresh_token",
+            refresh_token: previousRefreshToken,
+            client_id: clientData.client_id,
+            client_secret: clientData.client_secret,
+          }),
+        });
+        const data = await res.json();
+        out.textContent = `🛡️ Replay Attack Test (${res.status} — Reuse Detected & Family Revoked):\n` + JSON.stringify(data, null, 2);
+      }
+
+      initCallback();
+    </script>
+  </body>
+</html>

@@ -13,7 +13,10 @@ import { buildJWKS } from './utils/jwks.js';
 const VALID_SCOPES = ['openid', 'email', 'profile'];
 
 export const discovery = () => {
-  const issuer = process.env.OIDC_ISSUER;
+  const issuer =
+    process.env.OIDC_ISSUER ||
+    process.env.RENDER_EXTERNAL_URL ||
+    `http://localhost:${process.env.PORT || 4001}`;
   return {
     issuer,
     authorization_endpoint: `${issuer}/oidc/authorize`,

@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OAuth-OIDC-Core — Interactive OIDC & PKCE Playground</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+    <!-- Top Header -->
+    <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold">
+            🔐
+          </div>
+          <div>
+            <h1 class="font-bold text-lg tracking-tight text-white">OAuth-OIDC-Core</h1>
+            <p class="text-xs text-slate-400">OAuth 2.0 + OpenID Connect Provider · PKCE (S256) · RS256 · Pairwise <code class="text-emerald-400">sub</code></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span id="health-badge" class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
+            Checking health...
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-8 space-y-6">
+      <!-- Intro Banner -->
+      <section class="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-900/60 border border-slate-800 p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="inline-block text-[11px] font-semibold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+              Interactive Recruiter Playground
+            </span>
+            <h2 class="text-xl font-bold text-white">Test the Complete Authorization Code + PKCE Flow Live</h2>
+            <p class="text-sm text-slate-400 max-w-2xl">
+              No external client needed. Register a demo OAuth client, generate cryptographic PKCE (<code class="text-slate-200">S256</code>) parameters in your browser, sign in with 1 click, and inspect the RS256 ID Token, pairwise <code class="text-slate-200">sub</code>, and refresh token reuse detection.
+            </p>
+          </div>
+          <button
+            onclick="runOneClickFlow()"
+            class="shrink-0 px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 cursor-pointer"
+          >
+            ⚡ 1-Click: Register Client &amp; Start Login Flow
+          </button>
+        </div>
+      </section>
+
+      <!-- Step 1: Discovery & JWKS -->
+      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-base text-white">1. OIDC Discovery &amp; Public JWKS</h3>
+            <p class="text-xs text-slate-400">Inspect standard OpenID Connect metadata and the RS256 public key exposed at <code class="text-slate-300">/.well-known/jwks.json</code>.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="fetchEndpoint('/.well-known/openid-configuration')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+              GET openid-configuration
+            </button>
+            <button onclick="fetchEndpoint('/.well-known/jwks.json')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
+              GET jwks.json
+            </button>
+          </div>
+        </div>
+        <pre id="discovery-output" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto max-h-64"></pre>
+      </section>
+
+      <!-- Step 2 & 3 Grid -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <!-- Step 2: Client Registration -->
+        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <h3 class="font-bold text-base text-white">2. Register OAuth 2.0 Client</h3>
+            <p class="text-xs text-slate-400">
+              Creates a client via <code class="text-slate-300">POST /api/client/register</code> with callback URL <code id="callback-url-preview" class="text-emerald-400 break-all"></code>.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">App Name</label>
+              <input id="app-name" type="text" value="Recruiter Demo App" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <button onclick="registerDemoClient()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer">
+              Register Client
+            </button>
+            <div id="client-info" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-1 break-all">
+              <div><span class="text-slate-400">client_id:</span> <code id="display-client-id" class="text-emerald-400"></code></div>
+              <div><span class="text-slate-400">client_secret:</span> <code id="display-client-secret" class="text-amber-300"></code></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 3: PKCE & Authorize -->
+        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 flex flex-col justify-between">
+          <div class="space-y-3">
+            <h3 class="font-bold text-base text-white">3. Generate PKCE (S256) &amp; Authorize</h3>
+            <p class="text-xs text-slate-400">
+              Generates a 256-bit <code class="text-slate-300">code_verifier</code>, SHA-256 <code class="text-slate-300">code_challenge</code>, <code class="text-slate-300">state</code>, and <code class="text-slate-300">nonce</code>, then redirects to <code class="text-slate-300">/oidc/authorize</code>.
+            </p>
+            <div id="pkce-info" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs space-y-1 break-all">
+              <div><span class="text-slate-400">code_challenge (S256):</span> <code id="display-challenge" class="text-sky-400"></code></div>
+              <div><span class="text-slate-400">state:</span> <code id="display-state" class="text-slate-300"></code></div>
+              <div><span class="text-slate-400">scopes:</span> <code class="text-emerald-400">openid email profile</code></div>
+            </div>
+          </div>
+
+          <div class="space-y-2 pt-2">
+            <button onclick="startAuthorizeFlow()" id="auth-btn" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition cursor-pointer">
+              Launch /oidc/authorize →
+            </button>
+            <p id="flow-error" class="hidden text-xs text-rose-400"></p>
+          </div>
+        </section>
+      </div>
+
+      <!-- Architecture Highlights -->
+      <section class="rounded-2xl bg-slate-900/60 border border-slate-800 p-6">
+        <h3 class="font-bold text-sm text-slate-200 mb-3">Implemented Security Architecture</h3>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="font-semibold text-emerald-400 mb-1">PKCE (S256)</div>
+            <p class="text-slate-400">Single-use 5-min authorization codes bound to SHA-256 code challenge.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="font-semibold text-indigo-400 mb-1">RS256 + JWKS</div>
+            <p class="text-slate-400">Asymmetric 2048-bit RSA ID tokens verifiable via public JWKS endpoint.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="font-semibold text-sky-400 mb-1">Pairwise Subject IDs</div>
+            <p class="text-slate-400"><code class="text-slate-300">sha256(userId:clientId)</code> prevents cross-client user tracking.</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div class="font-semibold text-amber-400 mb-1">Token Reuse Detection</div>
+            <p class="text-slate-400">Hashed refresh tokens rotate on use; replay revokes the entire token family.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const callbackUri = `${window.location.origin}/callback.html`;
+      document.getElementById("callback-url-preview").textContent = callbackUri;
+
+      // Check /health on load
+      (async () => {
+        const badge = document.getElementById("health-badge");
+        try {
+          const res = await fetch("/health");
+          const data = await res.json();
+          if (res.ok && data.success) {
+            badge.textContent = "● Provider & DB Online";
+            badge.className = "px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/40 text-emerald-400 font-semibold";
+          } else {
+            badge.textContent = "● DB Offline";
+            badge.className = "px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/40 text-rose-400 font-semibold";
+          }
+        } catch {
+          badge.textContent = "● Unreachable";
+        }
+      })();
+
+      // Restore client from sessionStorage if already registered
+      const savedClient = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
+      if (savedClient) {
+        showClientInfo(savedClient);
+      }
+
+      function showClientInfo(client) {
+        document.getElementById("client-info").classList.remove("hidden");
+        document.getElementById("display-client-id").textContent = client.client_id;
+        document.getElementById("display-client-secret").textContent = client.client_secret;
+      }
+
+      async function fetchEndpoint(path) {
+        const out = document.getElementById("discovery-output");
+        out.classList.remove("hidden");
+        out.textContent = `Loading ${path}...`;
+        try {
+          const res = await fetch(path);
+          const json = await res.json();
+          out.textContent = JSON.stringify(json, null, 2);
+        } catch (err) {
+          out.textContent = `Error fetching ${path}: ${err.message}`;
+        }
+      }
+
+      async function registerDemoClient() {
+        const errEl = document.getElementById("flow-error");
+        errEl.classList.add("hidden");
+        const appName = document.getElementById("app-name").value.trim() || "Recruiter Demo App";
+        try {
+          const res = await fetch("/api/client/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              app_name: appName,
+              redirect_uris: [callbackUri],
+            }),
+          });
+          const payload = await res.json();
+          if (!res.ok || !payload.data) {
+            throw new Error(payload.message || "Client registration failed");
+          }
+          sessionStorage.setItem("oidc_demo_client", JSON.stringify(payload.data));
+          showClientInfo(payload.data);
+          return payload.data;
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove("hidden");
+          return null;
+        }
+      }
+
+      function base64UrlEncode(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let str = "";
+        for (const b of bytes) str += String.fromCharCode(b);
+        return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function randomString(byteLength = 32) {
+        const arr = new Uint8Array(byteLength);
+        crypto.getRandomValues(arr);
+        return base64UrlEncode(arr);
+      }
+
+      async function generatePKCE() {
+        const codeVerifier = randomString(32);
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
+        const codeChallenge = base64UrlEncode(digest);
+        const state = randomString(16);
+        const nonce = randomString(16);
+        return { codeVerifier, codeChallenge, state, nonce };
+      }
+
+      async function startAuthorizeFlow() {
+        const errEl = document.getElementById("flow-error");
+        errEl.classList.add("hidden");
+        let client = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
+        if (!client) {
+          client = await registerDemoClient();
+          if (!client) return;
+        }
+
+        const pkce = await generatePKCE();
+        sessionStorage.setItem("oidc_pkce", JSON.stringify(pkce));
+
+        document.getElementById("pkce-info").classList.remove("hidden");
+        document.getElementById("display-challenge").textContent = pkce.codeChallenge;
+        document.getElementById("display-state").textContent = pkce.state;
+
+        const params = new URLSearchParams({
+          response_type: "code",
+          client_id: client.client_id,
+          redirect_uri: callbackUri,
+          scope: "openid email profile",
+          state: pkce.state,
+          nonce: pkce.nonce,
+          code_challenge: pkce.codeChallenge,
+          code_challenge_method: "S256",
+        });
+
+        window.location.href = `/oidc/authorize?${params.toString()}`;
+      }
+
+      async function runOneClickFlow() {
+        const client = await registerDemoClient();
+        if (client) {
+          await startAuthorizeFlow();
+        }
+      }
+    </script>
+  </body>
+</html>

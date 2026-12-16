@@ -1,11 +1,12 @@
 {
   "name": "oauth-oidc-core",
   "version": "1.0.0",
-  "description": "",
+  "description": "Custom OAuth 2.0 & OpenID Connect (OIDC) Provider with PKCE (S256), RS256 ID Tokens, JWKS, Pairwise sub, and Refresh Token Reuse Detection",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "generate-keys": "node scripts/generate-keys.js"
   },
   "keywords": [],
   "author": "",

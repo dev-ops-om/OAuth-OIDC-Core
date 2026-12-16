@@ -1,0 +1,18 @@
+name: Keep OIDC Provider Warm
+
+on:
+  schedule:
+    # Ping every 14 minutes (update URL if your Render service name differs)
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health endpoint
+        run: |
+          URL="${{ vars.RENDER_HEALTH_URL || 'https://oauth-oidc-core.onrender.com/health' }}"
+          status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 "$URL")
+          echo "Health check ($URL) status: $status"
+          test "$status" = "200"

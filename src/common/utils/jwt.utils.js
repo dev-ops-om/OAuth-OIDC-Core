@@ -1,14 +1,31 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { SignJWT, importPKCS8, importSPKI } from 'jose';
-import { readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
+const certDir = resolve(__dirname, '../../../cert');
+const privateKeyPath = resolve(certDir, 'private.pem');
+const publicKeyPath = resolve(certDir, 'public.pem');
+
+// Auto-generate 2048-bit RSA keypair if missing (e.g. fresh Render deploy)
+if (!existsSync(privateKeyPath) || !existsSync(publicKeyPath)) {
+  mkdirSync(certDir, { recursive: true });
+  const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+  writeFileSync(privateKeyPath, privateKey);
+  writeFileSync(publicKeyPath, publicKey);
+  console.log('Generated 2048-bit RSA keypair in ./cert');
+}
+
 // Read PEM files as raw strings from cert/ folder
-const PRIVATE_KEY_PEM = readFileSync(resolve(__dirname, '../../../cert/private.pem'), 'utf-8');
-const PUBLIC_KEY_PEM  = readFileSync(resolve(__dirname, '../../../cert/public.pem'),  'utf-8');
+const PRIVATE_KEY_PEM = readFileSync(privateKeyPath, 'utf-8');
+const PUBLIC_KEY_PEM  = readFileSync(publicKeyPath,  'utf-8');
 
 
 // Convert PEM strings into CryptoKey objects that 'jose' can use
@@ -45,7 +62,10 @@ export const generateResetToken = () => {
 };
 
 export const generateIdToken = async ({ user, clientId, scopes, nonce }) => {
-  const issuer = process.env.OIDC_ISSUER;
+  const issuer =
+    process.env.OIDC_ISSUER ||
+    process.env.RENDER_EXTERNAL_URL ||
+    `http://localhost:${process.env.PORT || 4001}`;
     const claims = {};
 
     claims.sub = crypto

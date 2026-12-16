@@ -1,5 +1,6 @@
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import ApiError from './common/utils/ApiError.js';
 import authRoutes from './module/auth/auth.routes.js';
 import clientRoutes from './module/client/client.routes.js';
@@ -14,7 +15,13 @@ app.use(cookieParser());
 app.use(express.static('public')); 
 
 app.get('/health', (req, res) => {
-  res.json({ success: true, message: 'OIDC Provider healthy', uptime: process.uptime() });
+  const dbReady = mongoose.connection.readyState === 1;
+  return res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    message: dbReady ? 'OIDC Provider healthy' : 'Database disconnected',
+    db: dbReady ? 'connected' : 'disconnected',
+    uptime: process.uptime(),
+  });
 });
 
 // Universal OIDC Discovery Endpoints

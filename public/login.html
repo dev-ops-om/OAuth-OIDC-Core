@@ -71,11 +71,69 @@
         <input type="password" id="password" required placeholder="••••••••" />
         <button type="submit">Sign In & Authorize</button>
       </form>
+      <button
+        type="button"
+        id="demoBtn"
+        style="margin-top: 10px; background: #334155;"
+      >
+        ⚡ Instant Demo User &amp; Authorize
+      </button>
     </div>
 
     <script>
       const params = new URLSearchParams(window.location.search);
       const errorEl = document.getElementById("error");
+
+      async function authorizeWithToken(accessToken) {
+        const authRes = await fetch(`/oidc/authorize?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        const authData = await authRes.json();
+        if (!authRes.ok) {
+          errorEl.textContent = authData.message || "Authorization failed";
+          errorEl.style.display = "block";
+          return;
+        }
+        window.location.href = authData.redirectUrl;
+      }
+
+      document.getElementById("demoBtn").addEventListener("click", async () => {
+        errorEl.style.display = "none";
+        const demoCreds = {
+          name: "Demo Reviewer",
+          email: "demo@oidc.dev",
+          password: "Password@123",
+        };
+        let loginRes = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: demoCreds.email, password: demoCreds.password }),
+          credentials: "include",
+        });
+        let loginData = await loginRes.json();
+
+        if (!loginRes.ok) {
+          await fetch("/api/auth/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(demoCreds),
+          });
+          loginRes = await fetch("/api/auth/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: demoCreds.email, password: demoCreds.password }),
+            credentials: "include",
+          });
+          loginData = await loginRes.json();
+        }
+
+        if (!loginRes.ok) {
+          errorEl.textContent = loginData.message || "Demo login failed";
+          errorEl.style.display = "block";
+          return;
+        }
+        await authorizeWithToken(loginData.data.accessToken);
+      });
 
       document
         .getElementById("loginForm")
@@ -100,20 +158,7 @@
             return;
           }
 
-          const accessToken = loginData.data.accessToken;
-
-          const authRes = await fetch(`/oidc/authorize?${params.toString()}`, {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-
-          const authData = await authRes.json();
-          if (!authRes.ok) {
-            errorEl.textContent = authData.message || "Authorization failed";
-            errorEl.style.display = "block";
-            return;
-          }
-
-          window.location.href = authData.redirectUrl;
+          await authorizeWithToken(loginData.data.accessToken);
         });
     </script>
   </body>

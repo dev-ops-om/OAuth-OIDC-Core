@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Authorize Flow | OAuth-OIDC-Core</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] } } }
+      };
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="/" class="font-semibold text-sm text-slate-900 tracking-tight">OAuth-OIDC-Core</a>
+          <nav class="hidden sm:flex items-center gap-1 text-xs font-medium">
+            <a href="/" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">1. Clients</a>
+            <a href="/endpoints.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">2. Endpoints</a>
+            <a href="/register.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">3. Register User</a>
+            <a href="/authorize.html" class="px-3 py-1.5 rounded-md bg-slate-100 text-slate-900">4. Authorize</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">Initiate OIDC Authorization Request</h1>
+        <p class="text-sm text-slate-500 mt-1">Configure the Authorization Code + PKCE (<code class="font-mono text-xs">S256</code>) request to <code class="font-mono text-xs">GET /oidc/authorize</code>.</p>
+      </div>
+
+      <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+        <form id="authForm" class="space-y-4">
+          <div class="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label for="client-id" class="block text-xs font-medium text-slate-700 mb-1.5">Client ID</label>
+              <input id="client-id" type="text" required placeholder="From Step 1 (Clients)" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+            </div>
+            <div>
+              <label for="client-secret" class="block text-xs font-medium text-slate-700 mb-1.5">Client Secret <span class="text-slate-400 font-normal">(for callback exchange)</span></label>
+              <input id="client-secret" type="password" required placeholder="Client secret" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+            </div>
+          </div>
+
+          <div>
+            <label for="redirect-uri" class="block text-xs font-medium text-slate-700 mb-1.5">Redirect URI</label>
+            <input id="redirect-uri" type="url" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+          </div>
+
+          <div>
+            <label for="scope" class="block text-xs font-medium text-slate-700 mb-1.5">Scopes</label>
+            <input id="scope" type="text" value="openid email profile" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+          </div>
+
+          <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition cursor-pointer">
+            Generate PKCE (S256) &amp; Redirect to /oidc/authorize &rarr;
+          </button>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const savedClient = JSON.parse(sessionStorage.getItem("oidc_client") || "null");
+      document.getElementById("redirect-uri").value = `${window.location.origin}/callback.html`;
+      if (savedClient) {
+        document.getElementById("client-id").value = savedClient.client_id || "";
+        document.getElementById("client-secret").value = savedClient.client_secret || "";
+        if (savedClient.redirect_uris?.[0]) {
+          document.getElementById("redirect-uri").value = savedClient.redirect_uris[0];
+        }
+      }
+
+      function base64UrlEncode(buffer) {
+        const bytes = new Uint8Array(buffer);
+        let str = "";
+        for (const b of bytes) str += String.fromCharCode(b);
+        return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function randomString(len = 32) {
+        const arr = new Uint8Array(len);
+        crypto.getRandomValues(arr);
+        return base64UrlEncode(arr);
+      }
+
+      document.getElementById("authForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const client_id = document.getElementById("client-id").value.trim();
+        const client_secret = document.getElementById("client-secret").value.trim();
+        const redirect_uri = document.getElementById("redirect-uri").value.trim();
+        const scope = document.getElementById("scope").value.trim();
+
+        sessionStorage.setItem("oidc_client", JSON.stringify({ client_id, client_secret, redirect_uris: [redirect_uri] }));
+
+        const codeVerifier = randomString(32);
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
+        const codeChallenge = base64UrlEncode(digest);
+        const state = randomString(16);
+        const nonce = randomString(16);
+
+        sessionStorage.setItem("oidc_pkce", JSON.stringify({ codeVerifier, codeChallenge, state, nonce }));
+
+        const params = new URLSearchParams({
+          response_type: "code",
+          client_id,
+          redirect_uri,
+          scope,
+          state,
+          nonce,
+          code_challenge: codeChallenge,
+          code_challenge_method: "S256",
+        });
+
+        window.location.href = `/oidc/authorize?${params.toString()}`;
+      });
+    </script>
+  </body>
+</html>

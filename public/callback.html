@@ -107,7 +107,7 @@
     <script>
       let currentRefreshToken = null;
       let previousRefreshToken = null;
-      const clientData = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
+      const clientData = JSON.parse(sessionStorage.getItem("oidc_client") || "null");
 
       function decodeJwtPayload(jwt) {
         const parts = jwt.split(".");

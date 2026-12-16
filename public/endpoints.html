@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supported Endpoints | OAuth-OIDC-Core</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] } } }
+      };
+    </script>
+  </head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="/" class="font-semibold text-sm text-slate-900 tracking-tight">OAuth-OIDC-Core</a>
+          <nav class="hidden sm:flex items-center gap-1 text-xs font-medium">
+            <a href="/" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">1. Clients</a>
+            <a href="/endpoints.html" class="px-3 py-1.5 rounded-md bg-slate-100 text-slate-900">2. Endpoints</a>
+            <a href="/register.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">3. Register User</a>
+            <a href="/authorize.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">4. Authorize</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">OIDC Discovery &amp; Supported Endpoints</h1>
+        <p class="text-sm text-slate-500 mt-1">Standard OpenID Connect discovery metadata, public JWKS keys, and provider endpoints.</p>
+      </div>
+
+      <!-- Discovery & JWKS Live Fetch -->
+      <div class="grid md:grid-cols-2 gap-6">
+        <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">OpenID Configuration</h2>
+            <a href="/.well-known/openid-configuration" target="_blank" class="text-xs font-mono text-indigo-600 hover:underline">/.well-known/openid-configuration</a>
+          </div>
+          <pre id="discovery-json" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto max-h-72"></pre>
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">Public JWKS (RS256)</h2>
+            <a href="/.well-known/jwks.json" target="_blank" class="text-xs font-mono text-indigo-600 hover:underline">/.well-known/jwks.json</a>
+          </div>
+          <pre id="jwks-json" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto max-h-72"></pre>
+        </section>
+      </div>
+
+      <!-- Endpoint Reference Table -->
+      <section class="bg-white rounded-xl border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200">
+          <h2 class="text-sm font-semibold text-slate-900">API Endpoints</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-6 py-3 font-medium">Method</th>
+                <th class="px-6 py-3 font-medium">Path</th>
+                <th class="px-6 py-3 font-medium">Description</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 font-mono">
+              <tr><td class="px-6 py-3 text-emerald-700 font-semibold">GET</td><td class="px-6 py-3">/.well-known/openid-configuration</td><td class="px-6 py-3 font-sans text-slate-600">OIDC discovery metadata</td></tr>
+              <tr><td class="px-6 py-3 text-emerald-700 font-semibold">GET</td><td class="px-6 py-3">/.well-known/jwks.json</td><td class="px-6 py-3 font-sans text-slate-600">Public RSA keys in JWK format</td></tr>
+              <tr><td class="px-6 py-3 text-emerald-700 font-semibold">GET</td><td class="px-6 py-3">/oidc/authorize</td><td class="px-6 py-3 font-sans text-slate-600">Authorization endpoint (PKCE S256)</td></tr>
+              <tr><td class="px-6 py-3 text-indigo-700 font-semibold">POST</td><td class="px-6 py-3">/oidc/token</td><td class="px-6 py-3 font-sans text-slate-600">Exchange authorization_code or refresh_token</td></tr>
+              <tr><td class="px-6 py-3 text-emerald-700 font-semibold">GET</td><td class="px-6 py-3">/oidc/userinfo</td><td class="px-6 py-3 font-sans text-slate-600">Scoped user claims (Bearer access_token)</td></tr>
+              <tr><td class="px-6 py-3 text-indigo-700 font-semibold">POST</td><td class="px-6 py-3">/api/client/register</td><td class="px-6 py-3 font-sans text-slate-600">Register an OAuth 2.0 client</td></tr>
+              <tr><td class="px-6 py-3 text-indigo-700 font-semibold">POST</td><td class="px-6 py-3">/api/auth/register</td><td class="px-6 py-3 font-sans text-slate-600">Register a user account</td></tr>
+              <tr><td class="px-6 py-3 text-indigo-700 font-semibold">POST</td><td class="px-6 py-3">/api/auth/login</td><td class="px-6 py-3 font-sans text-slate-600">Authenticate user</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      (async () => {
+        const [disc, jwks] = await Promise.all([
+          fetch("/.well-known/openid-configuration").then((r) => r.json()),
+          fetch("/.well-known/jwks.json").then((r) => r.json()),
+        ]);
+        document.getElementById("discovery-json").textContent = JSON.stringify(disc, null, 2);
+        document.getElementById("jwks-json").textContent = JSON.stringify(jwks, null, 2);
+      })();
+    </script>
+  </body>
+</html>

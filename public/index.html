@@ -3,355 +3,148 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OAuth-OIDC-Core | Identity Provider Console</title>
+    <title>Clients | OAuth-OIDC-Core</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
-        theme: {
-          extend: {
-            fontFamily: {
-              sans: ['Inter', 'system-ui', 'sans-serif'],
-              mono: ['"JetBrains Mono"', 'monospace'],
-            },
-          },
-        },
+        theme: { extend: { fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] } } }
       };
     </script>
   </head>
   <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
-    <!-- Top Navigation -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-semibold text-sm tracking-tight text-slate-900">OAuth-OIDC-Core</span>
-              <span class="hidden sm:inline-block text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                OIDC 1.0
-              </span>
-            </div>
-            <p class="text-xs text-slate-500">Authorization Code + PKCE (S256) &middot; RS256 &middot; Pairwise Sub</p>
-          </div>
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="/" class="font-semibold text-sm text-slate-900 tracking-tight">OAuth-OIDC-Core</a>
+          <nav class="hidden sm:flex items-center gap-1 text-xs font-medium">
+            <a href="/" class="px-3 py-1.5 rounded-md bg-slate-100 text-slate-900">1. Clients</a>
+            <a href="/endpoints.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">2. Endpoints</a>
+            <a href="/register.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">3. Register User</a>
+            <a href="/authorize.html" class="px-3 py-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-50">4. Authorize</a>
+          </nav>
         </div>
-
-        <div class="flex items-center gap-3">
-          <span id="health-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
-            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-            Checking status
-          </span>
-        </div>
+        <span id="health-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+          <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Checking
+        </span>
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <!-- Overview & Primary Action -->
-      <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 sm:p-8">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div class="space-y-2 max-w-2xl">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Interactive Protocol Console</span>
-              <span class="text-slate-300">&bull;</span>
-              <span class="text-xs font-mono text-slate-500">RFC 6749 / RFC 7636 / OIDC Core</span>
-            </div>
-            <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-              End-to-End OAuth 2.0 &amp; OpenID Connect Verification
-            </h1>
-            <p class="text-sm text-slate-600 leading-relaxed">
-              Register a relying-party client, generate a browser-side PKCE <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">S256</code> challenge, complete authentication, and inspect the signed <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">RS256</code> ID token and refresh-token reuse detection.
-            </p>
-          </div>
-
-          <div class="shrink-0">
-            <button
-              onclick="runOneClickFlow()"
-              class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm transition cursor-pointer shadow-xs"
-            >
-              <span>Run Full OIDC Flow</span>
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Step-by-Step Interactive Workspace -->
-      <div class="grid lg:grid-cols-2 gap-6">
-        <!-- Step 1: Client Registration -->
-        <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 flex flex-col justify-between space-y-5">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-semibold text-slate-500 uppercase tracking-wider">Step 01 &middot; Client Registry</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">POST /api/client/register</span>
-            </div>
-            <div>
-              <h2 class="text-base font-semibold text-slate-900">Register Relying Party Client</h2>
-              <p class="text-xs text-slate-500 mt-1">
-                Issues a unique <code class="font-mono text-slate-700">client_id</code> and <code class="font-mono text-slate-700">client_secret</code> bound to <code id="callback-url-preview" class="font-mono text-slate-700 break-all"></code>.
-              </p>
-            </div>
-            <div>
-              <label for="app-name" class="block text-xs font-medium text-slate-700 mb-1.5">Application Name</label>
-              <input
-                id="app-name"
-                type="text"
-                value="OIDC Verification Client"
-                class="w-full px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
-              />
-            </div>
-
-            <div id="client-info" class="hidden rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs font-mono space-y-1.5 break-all">
-              <div class="flex items-center justify-between text-[11px] font-sans font-semibold text-emerald-700 mb-1">
-                <span>Client Credentials Issued</span>
-                <span>Active</span>
-              </div>
-              <div><span class="text-slate-500">client_id:</span> <span id="display-client-id" class="text-slate-900"></span></div>
-              <div><span class="text-slate-500">client_secret:</span> <span id="display-client-secret" class="text-slate-900"></span></div>
-            </div>
-          </div>
-
-          <button
-            onclick="registerDemoClient()"
-            class="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 font-medium text-sm transition cursor-pointer"
-          >
-            Register Client
-          </button>
-        </section>
-
-        <!-- Step 2: PKCE & Authorization -->
-        <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 flex flex-col justify-between space-y-5">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-mono font-semibold text-slate-500 uppercase tracking-wider">Step 02 &middot; PKCE &amp; Authorize</span>
-              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">GET /oidc/authorize</span>
-            </div>
-            <div>
-              <h2 class="text-base font-semibold text-slate-900">Generate PKCE Challenge &amp; Authenticate</h2>
-              <p class="text-xs text-slate-500 mt-1">
-                Uses Web Crypto API to derive a 256-bit <code class="font-mono text-slate-700">code_verifier</code>, SHA-256 <code class="font-mono text-slate-700">code_challenge</code>, <code class="font-mono text-slate-700">state</code>, and <code class="font-mono text-slate-700">nonce</code>.
-              </p>
-            </div>
-
-            <div class="rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs space-y-2">
-              <div class="flex justify-between">
-                <span class="text-slate-500">Response Type</span>
-                <span class="font-mono text-slate-800">code</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Code Challenge Method</span>
-                <span class="font-mono text-slate-800">S256</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-500">Requested Scopes</span>
-                <span class="font-mono text-slate-800">openid email profile</span>
-              </div>
-            </div>
-
-            <div id="pkce-info" class="hidden rounded-lg bg-slate-50 border border-slate-200 p-3.5 text-xs font-mono space-y-1 break-all">
-              <div><span class="text-slate-500">code_challenge:</span> <span id="display-challenge" class="text-slate-900"></span></div>
-              <div><span class="text-slate-500">state:</span> <span id="display-state" class="text-slate-900"></span></div>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <button
-              onclick="startAuthorizeFlow()"
-              id="auth-btn"
-              class="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm transition cursor-pointer"
-            >
-              Launch Authorization Flow
-            </button>
-            <p id="flow-error" class="hidden text-xs text-rose-600 font-medium"></p>
-          </div>
-        </section>
+    <main class="max-w-3xl mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">OAuth 2.0 Client Registry</h1>
+        <p class="text-sm text-slate-500 mt-1">Register an application to obtain a <code class="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">client_id</code> and <code class="font-mono text-xs bg-slate-100 px-1 py-0.5 rounded">client_secret</code>, or look up an existing client.</p>
       </div>
 
-      <!-- Discovery & JWKS Inspector -->
-      <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Register Client Form -->
+      <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">Register New Client</h2>
+          <span class="text-[11px] font-mono text-slate-500">POST /api/client/register</span>
+        </div>
+
+        <form id="registerClientForm" class="space-y-4">
           <div>
-            <h2 class="text-base font-semibold text-slate-900">Discovery Metadata &amp; Public JWKS</h2>
-            <p class="text-xs text-slate-500 mt-0.5">
-              Verify standard OpenID Connect provider configuration and asymmetric <code class="font-mono text-slate-700">RS256</code> public keys.
-            </p>
+            <label for="app-name" class="block text-xs font-medium text-slate-700 mb-1.5">Application Name</label>
+            <input id="app-name" type="text" required placeholder="My Web App" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
           </div>
-          <div class="flex flex-wrap gap-2">
-            <button
-              onclick="fetchEndpoint('/.well-known/openid-configuration', this)"
-              class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-mono font-medium text-slate-700 cursor-pointer transition"
-            >
-              GET /.well-known/openid-configuration
-            </button>
-            <button
-              onclick="fetchEndpoint('/.well-known/jwks.json', this)"
-              class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-mono font-medium text-slate-700 cursor-pointer transition"
-            >
-              GET /.well-known/jwks.json
-            </button>
+          <div>
+            <label for="redirect-uri" class="block text-xs font-medium text-slate-700 mb-1.5">Redirect URI(s) <span class="text-slate-400 font-normal">(comma-separated)</span></label>
+            <input id="redirect-uri" type="text" required class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+          </div>
+          <div id="reg-error" class="hidden text-xs text-rose-600 font-medium"></div>
+          <button type="submit" class="px-4 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition cursor-pointer">
+            Register Client
+          </button>
+        </form>
+
+        <div id="client-result" class="hidden rounded-lg bg-slate-50 border border-slate-200 p-4 space-y-3">
+          <div class="text-xs font-semibold text-emerald-700">Client Registered — Save your client_secret now</div>
+          <div class="text-xs font-mono space-y-1.5 break-all">
+            <div><span class="text-slate-500">app_name:</span> <span id="res-name" class="text-slate-900"></span></div>
+            <div><span class="text-slate-500">client_id:</span> <span id="res-id" class="text-slate-900"></span></div>
+            <div><span class="text-slate-500">client_secret:</span> <span id="res-secret" class="text-slate-900"></span></div>
+            <div><span class="text-slate-500">redirect_uris:</span> <span id="res-uris" class="text-slate-900"></span></div>
+          </div>
+          <div class="pt-2 flex flex-wrap gap-3">
+            <a href="/endpoints.html" class="text-xs font-medium text-slate-700 hover:text-slate-900 underline">View Supported Endpoints &rarr;</a>
+            <a href="/authorize.html" class="text-xs font-medium text-indigo-600 hover:text-indigo-700 underline">Proceed to Authorize Flow &rarr;</a>
           </div>
         </div>
-        <pre id="discovery-output" class="hidden bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto max-h-72 leading-relaxed"></pre>
       </section>
 
-      <!-- Architecture Specifications -->
-      <section class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-          <div class="text-xs font-mono font-semibold text-indigo-600 mb-1">PKCE S256</div>
-          <div class="text-sm font-semibold text-slate-900 mb-1">Code Binding</div>
-          <p class="text-xs text-slate-500 leading-relaxed">Single-use 5-minute authorization codes verified against SHA-256 code challenges.</p>
+      <!-- Lookup Client -->
+      <section class="bg-white rounded-xl border border-slate-200 p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">Lookup Client</h2>
+          <span class="text-[11px] font-mono text-slate-500">GET /api/client/:clientId</span>
         </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-          <div class="text-xs font-mono font-semibold text-indigo-600 mb-1">RS256 + JWKS</div>
-          <div class="text-sm font-semibold text-slate-900 mb-1">Asymmetric Signing</div>
-          <p class="text-xs text-slate-500 leading-relaxed">2048-bit RSA signed ID tokens verifiable independently via public JWK set.</p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-          <div class="text-xs font-mono font-semibold text-indigo-600 mb-1">PAIRWISE SUB</div>
-          <div class="text-sm font-semibold text-slate-900 mb-1">Cross-App Privacy</div>
-          <p class="text-xs text-slate-500 leading-relaxed">Deterministic <code class="font-mono text-slate-700">sha256(userId:clientId)</code> subject identifiers per client.</p>
-        </div>
-        <div class="bg-white rounded-xl border border-slate-200 p-4">
-          <div class="text-xs font-mono font-semibold text-indigo-600 mb-1">TOKEN ROTATION</div>
-          <div class="text-sm font-semibold text-slate-900 mb-1">Reuse Detection</div>
-          <p class="text-xs text-slate-500 leading-relaxed">Hashed refresh tokens rotate on use; replaying a revoked token revokes the family.</p>
-        </div>
+        <form id="lookupForm" class="flex gap-2">
+          <input id="lookup-id" type="text" required placeholder="Enter client_id" class="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900" />
+          <button type="submit" class="px-4 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-sm font-medium text-slate-700 cursor-pointer">
+            Fetch
+          </button>
+        </form>
+        <pre id="lookup-output" class="hidden bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto"></pre>
       </section>
     </main>
 
     <script>
-      const callbackUri = `${window.location.origin}/callback.html`;
-      document.getElementById("callback-url-preview").textContent = callbackUri;
+      document.getElementById("redirect-uri").value = `${window.location.origin}/callback.html`;
 
       (async () => {
         const badge = document.getElementById("health-badge");
         try {
           const res = await fetch("/health");
           const data = await res.json();
-          if (res.ok && data.success) {
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Operational';
-            badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200";
-          } else {
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Database Offline';
-            badge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200";
-          }
+          badge.innerHTML = res.ok && data.success
+            ? '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Operational'
+            : '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Offline';
         } catch {
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Unreachable';
         }
       })();
 
-      const savedClient = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
-      if (savedClient) showClientInfo(savedClient);
-
-      function showClientInfo(client) {
-        document.getElementById("client-info").classList.remove("hidden");
-        document.getElementById("display-client-id").textContent = client.client_id;
-        document.getElementById("display-client-secret").textContent = client.client_secret;
-      }
-
-      async function fetchEndpoint(path) {
-        const out = document.getElementById("discovery-output");
-        out.classList.remove("hidden");
-        out.textContent = `Fetching ${path}...`;
-        try {
-          const res = await fetch(path);
-          const json = await res.json();
-          out.textContent = JSON.stringify(json, null, 2);
-        } catch (err) {
-          out.textContent = `Error fetching ${path}: ${err.message}`;
-        }
-      }
-
-      async function registerDemoClient() {
-        const errEl = document.getElementById("flow-error");
+      document.getElementById("registerClientForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("reg-error");
         errEl.classList.add("hidden");
-        const appName = document.getElementById("app-name").value.trim() || "OIDC Verification Client";
+
+        const app_name = document.getElementById("app-name").value.trim();
+        const redirect_uris = document.getElementById("redirect-uri").value.split(",").map((s) => s.trim()).filter(Boolean);
+
         try {
           const res = await fetch("/api/client/register", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ app_name: appName, redirect_uris: [callbackUri] }),
+            body: JSON.stringify({ app_name, redirect_uris }),
           });
           const payload = await res.json();
-          if (!res.ok || !payload.data) {
-            throw new Error(payload.message || "Client registration failed");
-          }
-          sessionStorage.setItem("oidc_demo_client", JSON.stringify(payload.data));
-          showClientInfo(payload.data);
-          return payload.data;
+          if (!res.ok || !payload.data) throw new Error(payload.message || "Registration failed");
+
+          sessionStorage.setItem("oidc_client", JSON.stringify(payload.data));
+          document.getElementById("res-name").textContent = payload.data.app_name;
+          document.getElementById("res-id").textContent = payload.data.client_id;
+          document.getElementById("res-secret").textContent = payload.data.client_secret;
+          document.getElementById("res-uris").textContent = payload.data.redirect_uris.join(", ");
+          document.getElementById("client-result").classList.remove("hidden");
         } catch (err) {
           errEl.textContent = err.message;
           errEl.classList.remove("hidden");
-          return null;
         }
-      }
+      });
 
-      function base64UrlEncode(buffer) {
-        const bytes = new Uint8Array(buffer);
-        let str = "";
-        for (const b of bytes) str += String.fromCharCode(b);
-        return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      }
-
-      function randomString(byteLength = 32) {
-        const arr = new Uint8Array(byteLength);
-        crypto.getRandomValues(arr);
-        return base64UrlEncode(arr);
-      }
-
-      async function generatePKCE() {
-        const codeVerifier = randomString(32);
-        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier));
-        const codeChallenge = base64UrlEncode(digest);
-        const state = randomString(16);
-        const nonce = randomString(16);
-        return { codeVerifier, codeChallenge, state, nonce };
-      }
-
-      async function startAuthorizeFlow() {
-        const errEl = document.getElementById("flow-error");
-        errEl.classList.add("hidden");
-        let client = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
-        if (!client) {
-          client = await registerDemoClient();
-          if (!client) return;
-        }
-
-        const pkce = await generatePKCE();
-        sessionStorage.setItem("oidc_pkce", JSON.stringify(pkce));
-
-        document.getElementById("pkce-info").classList.remove("hidden");
-        document.getElementById("display-challenge").textContent = pkce.codeChallenge;
-        document.getElementById("display-state").textContent = pkce.state;
-
-        const params = new URLSearchParams({
-          response_type: "code",
-          client_id: client.client_id,
-          redirect_uri: callbackUri,
-          scope: "openid email profile",
-          state: pkce.state,
-          nonce: pkce.nonce,
-          code_challenge: pkce.codeChallenge,
-          code_challenge_method: "S256",
-        });
-
-        window.location.href = `/oidc/authorize?${params.toString()}`;
-      }
-
-      async function runOneClickFlow() {
-        const client = await registerDemoClient();
-        if (client) await startAuthorizeFlow();
-      }
+      document.getElementById("lookupForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const out = document.getElementById("lookup-output");
+        out.classList.remove("hidden");
+        const id = document.getElementById("lookup-id").value.trim();
+        const res = await fetch(`/api/client/${encodeURIComponent(id)}`);
+        const data = await res.json();
+        out.textContent = JSON.stringify(data, null, 2);
+      });
     </script>
   </body>
 </html>

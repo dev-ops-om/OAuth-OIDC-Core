@@ -1,12 +1,13 @@
 # 🔐 OAuth-OIDC-Core
 
+[![Live Demo](https://img.shields.io/badge/Live%20App-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://oauth-oidc-core.onrender.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-v18%2B-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express-5.x-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
 [![OIDC](https://img.shields.io/badge/OpenID%20Connect-PKCE%20S256-F78C40?style=for-the-badge)](https://openid.net/specs/openid-connect-core-1_0.html)
 [![RS256](https://img.shields.io/badge/JWT-RS256%20%2B%20JWKS-6366F1?style=for-the-badge)](https://datatracker.ietf.org/doc/html/rfc7517)
 
-> 🌐 **Live Interactive Playground**: *Deploy on Render and paste your live URL here*  
+> 🌐 **Live OIDC Console**: [https://oauth-oidc-core.onrender.com/](https://oauth-oidc-core.onrender.com/)  
 > ⚡ **Zero-Friction Testing**: Includes a built-in **Interactive OIDC & PKCE Playground** (`/`), **1-Click Demo Login**, **ID Token Decoder**, and **Live Refresh Token Reuse Attack Simulator**.
 
 A production-grade **OAuth 2.0 & OpenID Connect (OIDC) Identity Provider** built from scratch using Node.js, Express 5, MongoDB, and `jose`—without relying on turnkey OIDC server wrappers.

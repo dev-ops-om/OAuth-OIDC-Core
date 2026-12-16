@@ -3,68 +3,103 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OIDC Callback &amp; Token Inspector — OAuth-OIDC-Core</title>
+    <title>Token &amp; Claims Inspector | OAuth-OIDC-Core</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
   </head>
-  <body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
-    <header class="border-b border-slate-800 bg-slate-900/70 backdrop-blur">
-      <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <div>
-          <h1 class="font-bold text-lg text-white">OIDC Callback &amp; Token Inspector</h1>
-          <p class="text-xs text-slate-400">Authorization Code Exchange · RS256 ID Token · Refresh Token Rotation</p>
+          <h1 class="font-semibold text-sm text-slate-900">Callback &amp; Token Inspector</h1>
+          <p class="text-xs text-slate-500">PKCE Code Exchange &middot; RS256 ID Token &middot; Refresh Token Rotation</p>
         </div>
-        <a href="/" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200">
-          ← Back to Playground
+        <a href="/" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-xs font-medium text-slate-700 transition">
+          &larr; Back to Console
         </a>
       </div>
     </header>
 
-    <main class="max-w-5xl mx-auto px-4 py-8 space-y-6">
-      <div id="status-banner" class="rounded-2xl bg-slate-900 border border-slate-800 p-5 text-sm text-slate-300">
-        Exchanging authorization code + PKCE <code class="text-emerald-400">code_verifier</code> for tokens...
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div id="status-banner" class="rounded-xl bg-white border border-slate-200 p-4 text-sm text-slate-600 shadow-xs">
+        Exchanging authorization code and PKCE <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">code_verifier</code> for tokens...
       </div>
 
       <div id="results" class="hidden space-y-6">
-        <!-- Decoded ID Token & UserInfo -->
         <div class="grid md:grid-cols-2 gap-6">
-          <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-            <h2 class="font-bold text-base text-emerald-400">Decoded RS256 ID Token (Claims)</h2>
-            <p class="text-xs text-slate-400">Notice <code class="text-slate-200">sub</code> is a pairwise SHA-256 hash unique to this client.</p>
-            <pre id="id-token-claims" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 overflow-x-auto"></pre>
+          <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-sm text-slate-900">Decoded ID Token (RS256)</h2>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">Pairwise sub</span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Signed with RSA-2048 private key. The <code class="font-mono text-slate-700">sub</code> claim is hashed per client.
+            </p>
+            <pre id="id-token-claims" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
           </section>
 
-          <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-            <h2 class="font-bold text-base text-sky-400">GET /oidc/userinfo Response</h2>
-            <p class="text-xs text-slate-400">Fetched using the issued <code class="text-slate-200">Bearer access_token</code>.</p>
-            <pre id="userinfo-output" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-sky-300 overflow-x-auto"></pre>
+          <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="font-semibold text-sm text-slate-900">UserInfo Endpoint Response</h2>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">GET /oidc/userinfo</span>
+            </div>
+            <p class="text-xs text-slate-500">
+              Retrieved using the issued <code class="font-mono text-slate-700">Bearer access_token</code>.
+            </p>
+            <pre id="userinfo-output" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
           </section>
         </div>
 
-        <!-- Refresh Token Rotation & Reuse Detection Demo -->
-        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Refresh Token Rotation & Reuse Detection -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="font-bold text-base text-amber-400">Refresh Token Rotation &amp; Reuse Detection</h2>
-              <p class="text-xs text-slate-400">
-                Rotate the refresh token to get a new pair, then replay the <strong>old</strong> refresh token to watch the server detect reuse and revoke the token family.
+              <h2 class="font-semibold text-base text-slate-900">Refresh Token Rotation &amp; Reuse Detection</h2>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Rotate the refresh token to issue a new pair, then replay the revoked token to verify automatic family revocation.
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="rotateToken()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">
-                🔄 Rotate Refresh Token
+              <button
+                onclick="rotateToken()"
+                class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-medium text-white cursor-pointer transition"
+              >
+                Rotate Refresh Token
               </button>
-              <button id="replay-btn" onclick="replayOldToken()" disabled class="px-4 py-2 rounded-xl bg-rose-600/40 text-rose-200 text-xs font-bold cursor-not-allowed">
-                🛡️ Replay Old Token (Test Reuse Attack)
+              <button
+                id="replay-btn"
+                onclick="replayOldToken()"
+                disabled
+                class="px-4 py-2 rounded-lg bg-slate-100 text-slate-400 border border-slate-200 text-xs font-medium cursor-not-allowed transition"
+              >
+                Replay Revoked Token
               </button>
             </div>
           </div>
-          <pre id="rotation-output" class="hidden bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-amber-300 overflow-x-auto"></pre>
+          <pre id="rotation-output" class="hidden bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
         </section>
 
         <!-- Raw Token Response -->
-        <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3">
-          <h2 class="font-bold text-sm text-slate-300">Raw /oidc/token Response</h2>
-          <pre id="raw-tokens" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-400 overflow-x-auto"></pre>
+        <section class="bg-white rounded-xl border border-slate-200 shadow-xs p-5 space-y-3">
+          <h2 class="font-semibold text-sm text-slate-900">Raw Token Endpoint Payload (<code class="font-mono text-xs text-slate-600">POST /oidc/token</code>)</h2>
+          <pre id="raw-tokens" class="bg-slate-900 text-slate-100 rounded-lg p-4 text-xs font-mono overflow-x-auto leading-relaxed"></pre>
         </section>
       </div>
     </main>
@@ -72,7 +107,7 @@
     <script>
       let currentRefreshToken = null;
       let previousRefreshToken = null;
-      let clientData = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
+      const clientData = JSON.parse(sessionStorage.getItem("oidc_demo_client") || "null");
 
       function decodeJwtPayload(jwt) {
         const parts = jwt.split(".");
@@ -88,21 +123,21 @@
         const error = params.get("error");
 
         if (error) {
-          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
+          banner.className = "rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700";
           banner.textContent = `Authorization error: ${error} (${params.get("error_description") || ""})`;
           return;
         }
 
         const pkce = JSON.parse(sessionStorage.getItem("oidc_pkce") || "null");
         if (!code || !pkce || !clientData) {
-          banner.className = "rounded-2xl bg-amber-950/50 border border-amber-700 p-5 text-sm text-amber-200";
-          banner.innerHTML = 'Missing authorization code or PKCE session. <a href="/" class="underline font-bold">Start again from the Playground</a>.';
+          banner.className = "rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800";
+          banner.innerHTML = 'Missing authorization code or PKCE session. <a href="/" class="underline font-semibold">Return to the Console</a> to start a new flow.';
           return;
         }
 
         if (state !== pkce.state) {
-          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
-          banner.textContent = "CSRF check failed: state parameter mismatch!";
+          banner.className = "rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700";
+          banner.textContent = "CSRF validation failed: state parameter mismatch.";
           return;
         }
 
@@ -138,11 +173,11 @@
           const userInfo = await userRes.json();
           document.getElementById("userinfo-output").textContent = JSON.stringify(userInfo, null, 2);
 
-          banner.className = "rounded-2xl bg-emerald-950/40 border border-emerald-700/60 p-5 text-sm text-emerald-300 font-semibold";
-          banner.textContent = "✅ Authorization Code + PKCE (S256) exchange succeeded! RS256 ID Token & UserInfo verified.";
+          banner.className = "rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-sm text-emerald-800 font-medium";
+          banner.textContent = "Authorization Code + PKCE (S256) exchange succeeded. RS256 ID Token and UserInfo claims verified.";
           document.getElementById("results").classList.remove("hidden");
         } catch (err) {
-          banner.className = "rounded-2xl bg-rose-950/60 border border-rose-700 p-5 text-sm text-rose-300";
+          banner.className = "rounded-xl bg-rose-50 border border-rose-200 p-4 text-sm text-rose-700";
           banner.textContent = `Token exchange failed: ${err.message}`;
         }
       }
@@ -167,9 +202,9 @@
           currentRefreshToken = data.refresh_token;
           const replayBtn = document.getElementById("replay-btn");
           replayBtn.disabled = false;
-          replayBtn.className = "px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer";
+          replayBtn.className = "px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium cursor-pointer transition";
         }
-        out.textContent = `🔄 Rotate Response (${res.status}):\n` + JSON.stringify(data, null, 2);
+        out.textContent = `// Rotate Response (HTTP ${res.status})\n` + JSON.stringify(data, null, 2);
       }
 
       async function replayOldToken() {
@@ -186,7 +221,7 @@
           }),
         });
         const data = await res.json();
-        out.textContent = `🛡️ Replay Attack Test (${res.status} — Reuse Detected & Family Revoked):\n` + JSON.stringify(data, null, 2);
+        out.textContent = `// Replay Attack Response (HTTP ${res.status} — Reuse Detected, Token Family Revoked)\n` + JSON.stringify(data, null, 2);
       }
 
       initCallback();

@@ -3,86 +3,106 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sign In — My OIDC Provider</title>
-    <style>
-      body {
-        font-family: system-ui, sans-serif;
-        background: #0f172a;
-        color: #f8fafc;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        min-height: 100vh;
-        margin: 0;
-      }
-      .card {
-        background: #1e293b;
-        padding: 2rem;
-        border-radius: 12px;
-        width: 100%;
-        max-width: 360px;
-        border: 1px solid #334155;
-      }
-      h2 {
-        margin-top: 0;
-      }
-      input {
-        width: 100%;
-        padding: 10px;
-        margin: 8px 0 16px;
-        border-radius: 6px;
-        border: 1px solid #475569;
-        background: #0f172a;
-        color: #fff;
-        box-sizing: border-box;
-      }
-      button {
-        width: 100%;
-        padding: 10px;
-        border: none;
-        border-radius: 6px;
-        background: #10b981;
-        color: #fff;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      button:hover {
-        background: #059669;
-      }
-      #error {
-        color: #f87171;
-        margin-bottom: 12px;
-        display: none;
-        font-size: 0.9rem;
-      }
-    </style>
+    <title>Sign In | OAuth-OIDC-Core</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
   </head>
-  <body>
-    <div class="card">
-      <h2>Sign In</h2>
-      <p style="color: #94a3b8; font-size: 0.9rem">
-        Sign in to continue to the application
+  <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-center items-center p-4 antialiased">
+    <div class="w-full max-w-sm space-y-6">
+      <!-- Brand Header -->
+      <div class="text-center space-y-2">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center mx-auto shadow-xs">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">Authorize Application</h1>
+        <p class="text-xs text-slate-500">
+          Sign in to OAuth-OIDC-Core to grant <code class="font-mono text-slate-700">openid email profile</code> access
+        </p>
+      </div>
+
+      <!-- Sign-In Card -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-xs p-6 space-y-5">
+        <div id="error" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700"></div>
+
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="email" class="block text-xs font-medium text-slate-700 mb-1.5">Email address</label>
+            <input
+              type="email"
+              id="email"
+              required
+              placeholder="name@company.com"
+              class="w-full px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+            />
+          </div>
+          <div>
+            <label for="password" class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+            <input
+              type="password"
+              id="password"
+              required
+              placeholder="••••••••"
+              class="w-full px-3.5 py-2 rounded-lg bg-white border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm transition cursor-pointer"
+          >
+            Sign In &amp; Authorize
+          </button>
+        </form>
+
+        <div class="relative">
+          <div class="absolute inset-0 flex items-center">
+            <div class="w-full border-t border-slate-200"></div>
+          </div>
+          <div class="relative flex justify-center text-xs">
+            <span class="px-2 bg-white text-slate-400">or for quick evaluation</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="demoBtn"
+          class="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-medium text-sm transition cursor-pointer"
+        >
+          Continue with Demo Account
+        </button>
+      </div>
+
+      <p class="text-center text-xs text-slate-400">
+        Protected by PKCE <code class="font-mono">S256</code> &middot; <a href="/" class="text-slate-600 hover:underline">Return to Console</a>
       </p>
-      <div id="error"></div>
-      <form id="loginForm">
-        <label>Email</label>
-        <input type="email" id="email" required placeholder="test@test.com" />
-        <label>Password</label>
-        <input type="password" id="password" required placeholder="••••••••" />
-        <button type="submit">Sign In & Authorize</button>
-      </form>
-      <button
-        type="button"
-        id="demoBtn"
-        style="margin-top: 10px; background: #334155;"
-      >
-        ⚡ Instant Demo User &amp; Authorize
-      </button>
     </div>
 
     <script>
       const params = new URLSearchParams(window.location.search);
       const errorEl = document.getElementById("error");
+
+      function showError(msg) {
+        errorEl.textContent = msg;
+        errorEl.classList.remove("hidden");
+      }
 
       async function authorizeWithToken(accessToken) {
         const authRes = await fetch(`/oidc/authorize?${params.toString()}`, {
@@ -90,60 +110,69 @@
         });
         const authData = await authRes.json();
         if (!authRes.ok) {
-          errorEl.textContent = authData.message || "Authorization failed";
-          errorEl.style.display = "block";
+          showError(authData.message || "Authorization failed");
           return;
         }
         window.location.href = authData.redirectUrl;
       }
 
       document.getElementById("demoBtn").addEventListener("click", async () => {
-        errorEl.style.display = "none";
+        errorEl.classList.add("hidden");
+        const btn = document.getElementById("demoBtn");
+        btn.disabled = true;
+        btn.textContent = "Authorizing...";
+
         const demoCreds = {
           name: "Demo Reviewer",
           email: "demo@oidc.dev",
           password: "Password@123",
         };
-        let loginRes = await fetch("/api/auth/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email: demoCreds.email, password: demoCreds.password }),
-          credentials: "include",
-        });
-        let loginData = await loginRes.json();
 
-        if (!loginRes.ok) {
-          await fetch("/api/auth/register", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(demoCreds),
-          });
-          loginRes = await fetch("/api/auth/login", {
+        try {
+          let loginRes = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: demoCreds.email, password: demoCreds.password }),
             credentials: "include",
           });
-          loginData = await loginRes.json();
-        }
+          let loginData = await loginRes.json();
 
-        if (!loginRes.ok) {
-          errorEl.textContent = loginData.message || "Demo login failed";
-          errorEl.style.display = "block";
-          return;
+          if (!loginRes.ok) {
+            await fetch("/api/auth/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(demoCreds),
+            });
+            loginRes = await fetch("/api/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email: demoCreds.email, password: demoCreds.password }),
+              credentials: "include",
+            });
+            loginData = await loginRes.json();
+          }
+
+          if (!loginRes.ok) {
+            showError(loginData.message || "Demo sign-in failed");
+            return;
+          }
+          await authorizeWithToken(loginData.data.accessToken);
+        } catch {
+          showError("Network error. Please try again.");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Continue with Demo Account";
         }
-        await authorizeWithToken(loginData.data.accessToken);
       });
 
-      document
-        .getElementById("loginForm")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
-          errorEl.style.display = "none";
+      document.getElementById("loginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorEl.classList.add("hidden");
 
-          const email = document.getElementById("email").value.trim();
-          const password = document.getElementById("password").value;
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
 
+        try {
           const loginRes = await fetch("/api/auth/login", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -153,13 +182,15 @@
 
           const loginData = await loginRes.json();
           if (!loginRes.ok) {
-            errorEl.textContent = loginData.message || "Login failed";
-            errorEl.style.display = "block";
+            showError(loginData.message || "Invalid credentials");
             return;
           }
 
           await authorizeWithToken(loginData.data.accessToken);
-        });
+        } catch {
+          showError("Network error. Please try again.");
+        }
+      });
     </script>
   </body>
 </html>

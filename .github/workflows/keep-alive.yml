@@ -1,9 +1,8 @@
-name: Keep OIDC Provider Warm
+name: Manual Health Check (OAuth-OIDC-Core)
 
 on:
-  schedule:
-    # Ping every 14 minutes (update URL if your Render service name differs)
-    - cron: "*/14 * * * *"
+  # Scheduled cron disabled to stay within Render's 750 free hours/month quota
+  # (BookMyTicket uses the 24/7 slot; MongoDB Atlas & Neon do not auto-pause)
   workflow_dispatch:
 
 jobs:
